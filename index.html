@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Rose of Words</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#090611;color:#fbe8ee;font-family:system-ui,sans-serif}body{background:radial-gradient(ellipse at 50% 31%,#36142f 0%,#1b1024 27%,#080610 66%)}canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}.top{position:absolute;top:max(24px,env(safe-area-inset-top));left:0;right:0;text-align:center;pointer-events:none;padding:0 20px}.eyebrow{font-size:10px;letter-spacing:.34em;text-transform:uppercase;color:#dca5bc}.top h1{font:italic clamp(35px,6.5vw,66px)/1 Georgia,serif;letter-spacing:-.055em;margin:9px 0;color:#ffe2e8;text-shadow:0 0 24px #f477a77a}.sub{color:#caa5b7;font:14px Georgia,serif;letter-spacing:.02em}.bottom{position:absolute;bottom:max(19px,env(safe-area-inset-bottom));left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:10px;padding:0 12px;pointer-events:none}.hint{font-size:11px;color:#b29bab;letter-spacing:.02em;text-align:center}.controls{pointer-events:auto;display:flex;gap:5px;align-items:center;padding:5px;border:1px solid #e8a3bf30;border-radius:24px;background:#170d206e;backdrop-filter:blur(14px)}button{border:0;border-radius:19px;background:transparent;color:#eac6d7;padding:12px 14px;font:13px system-ui;cursor:pointer;white-space:nowrap}button:hover,button:focus-visible{background:#f5a4c326;outline:none}button[aria-pressed=true]{background:#f0a7c72b;color:#fff0f7}.detail{position:absolute;left:50%;bottom:110px;transform:translateX(-50%);text-align:center;pointer-events:none;opacity:0;transition:opacity .45s;width:90%;text-shadow:0 0 15px #ff77af}.detail.show{opacity:1}.detail strong{display:block;font:24px Georgia,serif}.detail span{font-size:11px;color:#d9b5c7}.access{position:absolute;clip:rect(0,0,0,0);width:1px;height:1px;overflow:hidden}@media(max-height:600px){.top{top:12px}.top h1{font-size:34px}.bottom{bottom:10px}.hint{display:none}}
+.exploring .top{background:linear-gradient(#0c0814e8,transparent);padding-bottom:24px}.exploring .bottom{background:linear-gradient(transparent,#0c0814df);padding-top:18px}@media(max-width:380px){button{padding:11px 8px;font-size:12px}.controls{gap:2px}.hint{font-size:10px}.sub{font-size:12px}}
+</style>
+</head>
+<body>
+<canvas id="garden" aria-label="Animated rose made of multilingual love messages. Drag to rotate, scroll or pinch to zoom."></canvas>
+<header class="top"><div class="eyebrow">A constellation of affection</div><h1>Rose of Words</h1><div class="sub">Every petal, leaf and stem carries a little message.</div></header>
+<div id="detail" class="detail" aria-live="polite"><strong></strong><span></span></div>
+<footer class="bottom"><div class="hint">Drag to turn · Scroll or pinch to zoom · Tap a word to explore</div><div class="controls"><button id="bloom">✧ Reassemble</button><button id="burst">Scatter</button><button id="zoom" aria-pressed="false">Explore</button><button id="pause" aria-pressed="false">Pause</button></div></footer>
+<script>
+'use strict';
+// Change or add translations here. Some languages require context or gender variants.
+const messages=[
+['English','I love you'],['Hindi','मैं तुमसे प्यार करता हूँ'],['Urdu','میں تم سے محبت کرتا ہوں'],['Punjabi','ਮੈਂ ਤੈਨੂੰ ਪਿਆਰ ਕਰਦਾ ਹਾਂ'],['Bengali','আমি তোমাকে ভালোবাসি'],['Tamil','நான் உன்னை காதலிக்கிறேன்'],['Telugu','నేను నిన్ను ప్రేమిస్తున్నాను'],['Marathi','मी तुझ्यावर प्रेम करतो'],['Gujarati','હું તને પ્રેમ કરું છું'],['Kannada','ನಾನು ನಿನ್ನನ್ನು ಪ್ರೀತಿಸುತ್ತೇನೆ'],['Malayalam','ഞാൻ നിന്നെ സ്നേഹിക്കുന്നു'],['Odia','ମୁଁ ତୁମକୁ ଭଲ ପାଏ'],['Assamese','মই তোমাক ভাল পাওঁ'],['Nepali','म तिमीलाई माया गर्छु'],['Sinhala','මම ඔයාට ආදරෙයි'],['Sanskrit','त्वयि स्निह्यामि'],['French',"Je t’aime"],['Spanish','Te amo'],['Portuguese','Eu te amo'],['Italian','Ti amo'],['German','Ich liebe dich'],['Dutch','Ik hou van jou'],['Afrikaans','Ek is lief vir jou'],['Swedish','Jag älskar dig'],['Norwegian','Jeg elsker deg'],['Danish','Jeg elsker dig'],['Finnish','Rakastan sinua'],['Icelandic','Ég elska þig'],['Faroese','Eg elski teg'],['Irish','Tá grá agam duit'],['Scottish Gaelic','Tha gaol agam ort'],['Welsh','Rwy’n dy garu di'],['Breton','Me az kar'],['Cornish',"My a'th kar"],['Catalan',"T’estimo"],['Basque','Maite zaitut'],['Galician','Quérote'],['Romanian','Te iubesc'],['Hungarian','Szeretlek'],['Polish','Kocham cię'],['Czech','Miluji tě'],['Slovak','Ľúbim ťa'],['Slovenian','Ljubim te'],['Croatian','Volim te'],['Serbian','Волим те'],['Bosnian','Volim te'],['Macedonian','Те сакам'],['Bulgarian','Обичам те'],['Greek','Σ’ αγαπώ'],['Russian','Я тебя люблю'],['Ukrainian','Я тебе кохаю'],['Belarusian','Я цябе кахаю'],['Lithuanian','Aš tave myliu'],['Latvian','Es tevi mīlu'],['Estonian','Ma armastan sind'],['Albanian','Të dua'],['Armenian','Ես քեզ սիրում եմ'],['Georgian','მიყვარხარ'],['Turkish','Seni seviyorum'],['Azerbaijani','Səni sevirəm'],['Kazakh','Мен сені жақсы көремін'],['Kyrgyz','Мен сени сүйөм'],['Uzbek','Men seni sevaman'],['Tajik','Ман туро дӯст медорам'],['Turkmen','Men seni söýýärin'],['Persian','دوستت دارم'],['Arabic','أحبك'],['Hebrew','אני אוהב אותך'],['Yiddish','איך האָב דיך ליב'],['Mandarin','我爱你'],['Cantonese','我愛你'],['Japanese','愛してる'],['Korean','사랑해'],['Vietnamese','Anh yêu em'],['Thai','ฉันรักคุณ'],['Lao','ຂ້ອຍຮັກເຈົ້າ'],['Khmer','ខ្ញុំស្រឡាញ់អ្នក'],['Burmese','မင်းကိုချစ်တယ်'],['Malay','Saya sayang awak'],['Indonesian','Aku cinta kamu'],['Javanese','Aku tresna karo kowe'],['Sundanese','Abdi bogoh ka anjeun'],['Tagalog','Mahal kita'],['Cebuano','Gihigugma tika'],['Mongolian','Би чамд хайртай'],['Swahili','Nakupenda'],['Zulu','Ngiyakuthanda'],['Xhosa','Ndiyakuthanda'],['Yoruba','Mo nífẹ̀ẹ́ rẹ'],['Igbo','A hụrụ m gị n’anya'],['Hausa','Ina son ka'],['Somali','Waan ku jeclahay'],['Amharic','እወድሻለሁ'],['Kinyarwanda','Ndagukunda'],['Kirundi','Ndagukunda'],['Lingala','Nalingi yo'],['Shona','Ndinokuda'],['Chichewa','Ndimakukonda'],['Sesotho','Kea u rata'],['Setswana','Ke a go rata'],['Malagasy','Tiako ianao'],['Haitian Creole','Mwen renmen ou'],['Māori','Aroha ahau ki a koe'],['Hawaiian','Aloha au iā ʻoe'],['Samoan','Ou te alofa ia te oe'],['Tongan','ʻOku ou ʻofa atu'],['Fijian','Au domoni iko'],['Latin','Te amo'],['Esperanto','Mi amas vin'],['Luxembourgish','Ech hunn dech gär'],['Maltese','Inħobbok'],['Frisian','Ik hâld fan dy'],['Corsican','Ti tengu caru'],['Sicilian','T’amu'],['Occitan','T’aimi'],['Asturian','Quiérote'],['Friulian','Ti vuei ben'],['Romansh','Jau t’am'],['Quechua','Kuyayki'],['Guarani','Rohayhu'],['Aymara','Munsma'],['Nahuatl','Nimitztlazohtla'],['Inuktitut','ᓇᒡᓕᒋᕙᒋᑦ'],['Navajo','Ayóó anííníshní'],['Cherokee','ᎬᎨᏳᎢ'],['Chamorro','Hu guaiya hao'],['Tok Pisin','Mi laikim yu'],['Bislama','Mi lavem yu'],['Tatar','Мин сине яратам'],['Bashkir','Мин һине яратам'],['Uyghur','مەن سېنى سۆيىمەن'],['Kurdish (Kurmanji)','Ez ji te hez dikim'],['Kurdish (Sorani)','خۆشم دەوێیت'],['Pashto','زه له تا سره مینه لرم'],['Sindhi','مان توسان پيار ڪريان ٿو'],['Dhivehi','އަހަރެން ކަލާދެކެ ލޯބިވޭ'],['Maithili','हम अहाँ सँ प्रेम करैत छी'],['Bhojpuri','हम तोहसे प्यार करीला'],['Tibetan','ང་ཁྱེད་རང་ལ་དགའ་པོ་ཡོད།'],['Hmong','Kuv hlub koj'],['Twi','Me dɔ wo'],['Wolof','Dama la bëgg'],['Oromo','Sin jaalladha']
+];
+const canvas=document.getElementById('garden'), ctx=canvas.getContext('2d',{alpha:true});
+const TAU=Math.PI*2, rnd=Math.random, clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), lerp=(a,b,t)=>a+(b-a)*t;
+const particles=[], stars=[], motes=[]; let W=0,H=0,DPR=1,unit=1,centerX=0,centerY=0, yaw=.20,pitch=-.07,zoom=1,targetZoom=1, focusX=0,focusY=0,targetFocusX=0,targetFocusY=0,paused=false,scatter=0,targetScatter=1,start=performance.now(),last=start,elapsed=0,selected=-1, userRotate=false, cy=1,sy=0,cp=1,sp=0;
+// Pre-rasterize each phrase in three palettes. This keeps animation light even on older hardware.
+const palettes=['#ff7ba7','#d62f70','#ffe1ee','#75eac3','#2a9875','#d6ffea'];
+const glows=palettes.map(c=>{let a=document.createElement('canvas');a.width=a.height=16;let g=a.getContext('2d'),r=g.createRadialGradient(8,8,0,8,8,8);r.addColorStop(0,c);r.addColorStop(.28,c+'df');r.addColorStop(.56,c+'36');r.addColorStop(1,c+'00');g.fillStyle=r;g.fillRect(0,0,16,16);return a});
+const sprites=messages.map(([lang,phrase])=>palettes.map(color=>{
+ const c=document.createElement('canvas'),g=c.getContext('2d');g.font='24px Arial, sans-serif';let w=Math.ceil(g.measureText(phrase).width)+8;c.width=w;c.height=40;g.font='24px Arial, sans-serif';g.textBaseline='middle';g.fillStyle=color;g.fillText(phrase,4,20);return c;
+}));
+function particle(x,y,z,palette,size=1,part='petal'){
+ const i=particles.length%messages.length;particles.push({x,y,z,palette,size,part,i,phase:rnd()*TAU,vx:(rnd()-.5)*700,vy:(rnd()-.5)*850,vz:(rnd()-.5)*450,rot:(rnd()-.5)*.75,sx:0,sy:0,drawW:0,d:0});
+}
+// Four overlapping rings, each with rounded, folded petal lips.
+const rings=[{n:7,r:97,h:137,base:-77,count:500,curl:.29},{n:6,r:71,h:151,base:-80,count:390,curl:.25},{n:5,r:47,h:159,base:-83,count:300,curl:.19},{n:4,r:25,h:151,base:-91,count:150,curl:.09}];
+for(let k=0;k<rings.length;k++){const R=rings[k];for(let j=0;j<R.n;j++){const a=j*TAU/R.n+k*1.52;for(let p=0;p<R.count;p++){
+ let u=rnd(),v=rnd()*2-1;if(rnd()<.13)v=(rnd()<.5?-1:1)*(.91+rnd()*.09);if(rnd()<.09)u=.94+rnd()*.06;
+ // The convex shell widens through its middle, then folds inward at its scalloped rim.
+ let width=R.r*(.05+.69*Math.pow(Math.sin(Math.PI*u*.81),.83));
+ let radial=5+R.r*(Math.sin(u*Math.PI*.61) - R.curl*Math.pow(u,5));
+ radial-=R.r*.25*v*v*Math.sin(Math.PI*u);
+ let y=R.base-R.h*u+(R.r*.24*v*v)*Math.pow(u,2)+R.r*.065*Math.cos(v*5+j)*Math.pow(u,6);
+ let t=v*width, bend=.21*Math.sin(u*2.5)+.11*v*u;
+ let x=Math.cos(a+bend)*radial-Math.sin(a+bend)*t,z=Math.sin(a+bend)*radial+Math.cos(a+bend)*t;
+ let edge=Math.abs(v)>.91||u>.93, tone=edge?2:rnd()<.18+k*.06?1:0;
+ particle(x,y,z,tone,.65+rnd()*.65);
+ let q=particles[particles.length-1];q.normal=a+bend;q.shade=edge?1:.42+.5*Math.sin(Math.PI*u)*Math.pow(1-Math.abs(v)*.32,.6);q.edge=edge;
+}}}
+// The curved stem follows a gentle S-shaped axis.
+function stem(t){return {x:12*Math.sin(t*7)-8*Math.sin(t*3),y:-70+320*t,z:8*Math.sin(t*5)}}
+for(let i=0;i<760;i++){let t=rnd(),s=stem(t),a=rnd()*TAU,r=(4.8-2.4*t)*Math.sqrt(rnd());particle(s.x+Math.cos(a)*r,s.y,s.z+Math.sin(a)*r,rnd()<.35?5:4,.7+rnd()*.4,'stem')}
+// Leaves form pointed surfaces with ridges and secondary veins.
+function leaf(t,a,len,width,count){const s=stem(t);for(let i=0;i<count;i++){
+ let u=rnd(),v=rnd()*2-1,ww=width*Math.pow(Math.sin(Math.PI*u),.82)*(1+.055*Math.sin(u*44)),along=len*u;
+ let x=s.x+Math.cos(a)*along-Math.sin(a)*ww*v*.44,z=s.z+Math.sin(a)*along+Math.cos(a)*ww*v*.44;
+ let y=s.y-len*(.24*u+.25*Math.sin(Math.PI*u))+ww*v*.95+5*Math.sin(u*8)*v;
+ let vein=Math.abs(v)<.055||Math.abs(v)>.92||Math.abs((u+Math.abs(v)*.18)*8%1)<.05;
+ particle(x,y,z,vein?5:rnd()<.65?3:4,.64+rnd()*.6,'leaf');
+ let q=particles[particles.length-1];q.shade=vein?1:.58+.37*(1-Math.abs(v));q.edge=vein;
+}}
+leaf(.29,.24,124,33,870);leaf(.56,3.08,108,29,800);leaf(.77,.48,62,18,400);
+for(let j=0;j<6;j++){let a=j*TAU/6;for(let p=0;p<105;p++){let u=rnd(),v=(rnd()-.5)*12*Math.sin(Math.PI*u);particle(Math.cos(a)*u*46-Math.sin(a)*v,-77-u*9+25*u*u,Math.sin(a)*u*46+Math.cos(a)*v,rnd()<.6?5:3,.8,'sepal')}}
+for(let i=0;i<150;i++)stars.push({x:rnd(),y:rnd(),r:.3+rnd()*1.25,phase:rnd()*TAU,bright:rnd()>.91});
+for(let i=0;i<260;i++)motes.push({a:rnd()*TAU,t:rnd(),r:80+rnd()*110,phase:rnd()*TAU,size:.3+rnd()*1.1});
+function resize(){DPR=Math.min(devicePixelRatio||1,1.75);W=innerWidth;H=innerHeight;canvas.width=W*DPR;canvas.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);let top=H<600?86:Math.max(118,Math.min(158,H*.19)),bottom=H<600?64:94;unit=Math.max(.28,Math.min(W/345,(H-top-bottom)/525));centerX=W/2;centerY=(top+H-bottom)/2}
+addEventListener('resize',resize);resize();
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;if(reduce){scatter=0;targetScatter=0;paused=true;document.getElementById('pause').textContent='Resume';document.getElementById('pause').setAttribute('aria-pressed','true')}
+function star(x,y,r,a,c){ctx.globalAlpha=a;ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();if(r>1.1){ctx.beginPath();ctx.moveTo(x-r*3,y);ctx.lineTo(x,y-r*.45);ctx.lineTo(x+r*3,y);ctx.lineTo(x,y+r*.45);ctx.fill();ctx.beginPath();ctx.moveTo(x,y-r*3);ctx.lineTo(x+r*.45,y);ctx.lineTo(x,y+r*3);ctx.lineTo(x-r*.45,y);ctx.fill()}}
+function transform(x,y,z){let xx=x*cy-z*sy,zz=x*sy+z*cy;let yy=y*cp-zz*sp;zz=y*sp+zz*cp;let d=720/(720-zz);return [centerX+(xx-focusX)*unit*zoom*d,centerY+(yy-focusY)*unit*zoom*d,d,zz]}
+let ordered=particles.slice(), frame=0, firstGather=true;
+function animate(now){requestAnimationFrame(animate);
+ let dt=Math.min(.25,(now-last)/1000);last=now;
+ if(!paused){elapsed+=dt;if(!userRotate&&targetZoom<2)yaw=.20+.48*Math.sin(elapsed*.25);if(firstGather&&elapsed>.36){firstGather=false;targetScatter=0}scatter=lerp(scatter,targetScatter,1-Math.exp(-dt*3.1));}
+ zoom=lerp(zoom,targetZoom,1-Math.exp(-dt*7));focusX=lerp(focusX,targetFocusX,1-Math.exp(-dt*7));focusY=lerp(focusY,targetFocusY,1-Math.exp(-dt*7));
+ cy=Math.cos(yaw);sy=Math.sin(yaw);cp=Math.cos(pitch);sp=Math.sin(pitch);
+ ctx.clearRect(0,0,W,H);let tm=elapsed;
+ for(const s of stars){let a=.22+.52*(.5+.5*Math.sin(tm*1.1+s.phase));star(s.x*W,s.y*H,s.bright?s.r*1.7:s.r,a,s.bright?'#ffe4e6':'#b2aad6')}
+ for(const m of motes){let a=m.a+tm*.16+Math.PI*3*m.t,x=Math.cos(a)*m.r,y=-220+490*m.t+Math.sin(a*2)*12,z=Math.sin(a)*m.r;let [xx,yy,d]=transform(x,y,z);star(xx,yy,m.size*unit*d,.08+.22*Math.sin(tm*1.7+m.phase)**2,'#eec4e8')}
+ for(const p of particles){p.visible=false;let wave=Math.sin(tm*1.4+p.phase)*.45;let [x,y,d,z]=transform(p.x+scatter*p.vx*.66+wave,p.y+scatter*p.vy*.63,p.z+scatter*p.vz*.7+wave);p.sx=x;p.sy=y;p.d=d;p.depth=z}
+ if(frame++%5===0)ordered.sort((a,b)=>a.depth-b.depth);
+ let close=zoom>2.15,occupied=new Set();
+ for(const p of ordered){let x=p.sx,y=p.sy;if(x<-100||x>W+100||y<-100||y>H+100)continue;
+ let facing=p.normal===undefined?1:.25+.75*Math.max(0,Math.sin(p.normal+yaw));
+ let shade=(p.shade||.85)*(.5+.5*facing), shimmer=.84+.16*Math.sin(tm*2.1+p.phase);
+ ctx.globalAlpha=clamp((.34+.66*shade)*shimmer*(1-scatter*.34),.12,1);
+ if(!close){let r=clamp((p.edge?3.9:2.7)*unit*p.d*p.size*zoom,1.3,8);ctx.drawImage(glows[p.palette],x-r/2,y-r/2,r,r);p.visible=true;p.drawW=r;
+ // The near-invisible text remains in each point, and resolves in the close-up.
+ if(p.i%5===0){let sprite=sprites[p.i][p.palette],h=clamp(.95*unit*p.d*zoom,1,4),w=Math.min(h*sprite.width/sprite.height,3.8*unit*zoom);ctx.drawImage(sprite,x-w/2,y-h/2,w,h)}
+ }else{
+ // A sparse level of detail prevents enlarged words from becoming an unreadable wall.
+ let stride=zoom>4.8?9:zoom>3.2?5:3;if(Math.floor(p.phase*1000)%stride!==0)continue;
+ let sprite=sprites[p.i][p.palette],h=clamp(2.8*unit*zoom*p.d*p.size,4,32),w=h*sprite.width/sprite.height;let cells=[],blocked=false;for(let gx=Math.floor((x-w/2)/13);gx<=Math.floor((x+w/2)/13);gx++)for(let gy=Math.floor((y-h/2)/13);gy<=Math.floor((y+h/2)/13);gy++){let key=gx+','+gy;if(occupied.has(key))blocked=true;cells.push(key)}if(blocked)continue;cells.forEach(key=>occupied.add(key));p.drawW=w;p.visible=true;p.drawH=h;ctx.globalAlpha=Math.max(ctx.globalAlpha,.76);ctx.drawImage(sprite,x-w/2,y-h/2,w,h);
+ }}
+ ctx.globalAlpha=1;
+}
+scatter=reduce?0:1;requestAnimationFrame(animate);
+let pointers=new Map(),lastDrag=null,dragged=false,pinch=0;
+canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===1){lastDrag={x:e.clientX,y:e.clientY};dragged=false}else{let [a,b]=pointers.values();pinch=Math.hypot(a.x-b.x,a.y-b.y);dragged=true}});
+canvas.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===2){let [a,b]=pointers.values(),d=Math.hypot(a.x-b.x,a.y-b.y);if(pinch>0)targetZoom=clamp(targetZoom*d/pinch,.6,12);pinch=d;dragged=true;return}if(lastDrag){let dx=e.clientX-lastDrag.x,dy=e.clientY-lastDrag.y;if(Math.abs(dx)+Math.abs(dy)>2){dragged=true;userRotate=true;yaw+=dx*.008;pitch=clamp(pitch+dy*.004,-.55,.55)}lastDrag={x:e.clientX,y:e.clientY}}});
+canvas.addEventListener('pointerup',e=>{pointers.delete(e.pointerId);if(!dragged&&pointers.size===0){let closest=null,best=30;for(const p of particles){if(!p.visible)continue;let dx=Math.max(0,Math.abs(p.sx-e.clientX)-(zoom>2.15?p.drawW*.5:0)),dy=Math.max(0,Math.abs(p.sy-e.clientY)-(zoom>2.15?(p.drawH||0)*.5:0));let d=Math.hypot(dx,dy);if(d<best){closest=p;best=d}}if(closest){let [language,phrase]=messages[closest.i];document.querySelector('#detail strong').textContent=phrase;document.querySelector('#detail span').textContent=language+' · I love you';document.getElementById('detail').classList.add('show');clearTimeout(window.detailTimer);window.detailTimer=setTimeout(()=>document.getElementById('detail').classList.remove('show'),4000)}}lastDrag=null;pinch=0});
+canvas.addEventListener('pointercancel',e=>{pointers.delete(e.pointerId);lastDrag=null;pinch=0});
+canvas.addEventListener('wheel',e=>{e.preventDefault();targetZoom=clamp(targetZoom*Math.exp(-e.deltaY*.0015),.65,12)},{passive:false});
+document.getElementById('bloom').onclick=()=>{scatter=1;targetScatter=0;firstGather=false;paused=false;updatePause();targetZoom=1;targetFocusY=0;targetFocusX=0;document.getElementById('zoom').setAttribute('aria-pressed','false');document.getElementById('zoom').textContent='Explore';document.body.classList.remove('exploring');userRotate=false};
+document.getElementById('burst').onclick=()=>{firstGather=false;targetScatter=targetScatter===1?0:1;elapsed=Math.max(elapsed,4);paused=false;updatePause()};
+document.getElementById('zoom').onclick=e=>{let on=e.target.getAttribute('aria-pressed')==='true';targetZoom=on?1:6.5;targetFocusY=on?0:-172;targetFocusX=0;e.target.setAttribute('aria-pressed',String(!on));e.target.textContent=on?'Explore':'Overview';document.body.classList.toggle('exploring',!on)};
+function updatePause(){let b=document.getElementById('pause');b.textContent=paused?'Resume':'Pause';b.setAttribute('aria-pressed',String(paused))}
+document.getElementById('pause').onclick=()=>{paused=!paused;updatePause()};
+document.querySelector('.sub').textContent='“I love you” in '+messages.length+' languages and variants';
+</script>
+</body>
+</html>
